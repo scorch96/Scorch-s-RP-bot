@@ -1,11 +1,22 @@
+"""
+GTA RP Dashboard – Single File App
+---------------------------------
+A Flask web dashboard to view/manage GTA Online RP characters and tickets.
+Includes:
+ • Login protection
+ • Search filter
+ • SQLite backend
+Deployable on Render/Heroku with gunicorn.
+"""
+
 from flask import Flask, render_template_string, request, redirect, session, url_for
 import sqlite3
 
 app = Flask(__name__)
-app.secret_key = "replace_this_with_a_secure_key"
+app.secret_key = "replace_this_with_a_secure_key"  # CHANGE before deploying
 db_path = "rp_data.db"
 
-TEMPLATE = """
+HTML_TEMPLATE = """
 <!DOCTYPE html>
 <html>
 <head>
@@ -72,7 +83,7 @@ TEMPLATE = """
 </html>
 """
 
-LOGIN_FORM = """
+LOGIN_TEMPLATE = """
 <!DOCTYPE html>
 <html>
 <head><title>Login</title></head>
@@ -88,16 +99,17 @@ LOGIN_FORM = """
 </html>
 """
 
-ADMIN_USERNAME = "admin"
-ADMIN_PASSWORD = "cT140909"   
+ADMIN_USERNAME = "admin"     # CHANGE before deploying
+ADMIN_PASSWORD = "changeme"  # CHANGE before deploying
+
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
         if request.form["username"] == ADMIN_USERNAME and request.form["password"] == ADMIN_PASSWORD:
             session["logged_in"] = True
             return redirect(url_for("dashboard"))
-        return render_template_string(LOGIN_FORM, error="Invalid credentials")
-    return render_template_string(LOGIN_FORM, error=None)
+        return render_template_string(LOGIN_TEMPLATE, error="Invalid credentials")
+    return render_template_string(LOGIN_TEMPLATE, error=None)
 
 @app.route("/logout")
 def logout():
@@ -120,7 +132,7 @@ def dashboard():
         characters = c.fetchall()
         c.execute("SELECT * FROM tickets")
         tickets = c.fetchall()
-    return render_template_string(TEMPLATE, characters=characters, tickets=tickets, query=query)
+    return render_template_string(HTML_TEMPLATE, characters=characters, tickets=tickets, query=query)
 
 @app.route("/update_ticket", methods=["POST"])
 def update_ticket():
@@ -135,4 +147,5 @@ def update_ticket():
     return redirect(url_for("dashboard"))
 
 if __name__ == "__main__":
+    # For local dev; on Heroku/Render use gunicorn rp_dashboard:app
     app.run(debug=True, port=5000)
